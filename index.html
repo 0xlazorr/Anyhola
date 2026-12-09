@@ -53,18 +53,18 @@
                 hassle-free.</p>
 
             <div class="flex justify-center space-x-6 mb-8 text-4xl">
-                <button class="platform-icon" data-platform="YouTube"><i class="fa-brands fa-youtube"></i></button>
-                <button class="platform-icon" data-platform="Twitter"><i class="fa-brands fa-x-twitter"></i></button>
-                <button class="platform-icon" data-platform="Instagram"><i class="fa-brands fa-instagram"></i></button>
-                <button class="platform-icon" data-platform="TikTok"><i class="fa-brands fa-tiktok"></i></button>
+                <button type="button" class="platform-icon" data-platform="YouTube"><i class="fa-brands fa-youtube"></i></button>
+                <button type="button" class="platform-icon" data-platform="Twitter"><i class="fa-brands fa-x-twitter"></i></button>
+                <button type="button" class="platform-icon" data-platform="Instagram"><i class="fa-brands fa-instagram"></i></button>
+                <button type="button" class="platform-icon" data-platform="TikTok"><i class="fa-brands fa-tiktok"></i></button>
             </div>
 
             <form id="downloadForm">
                 <div class="flex flex-col sm:flex-row gap-4">
                     <input type="text" id="videoUrl" placeholder="Select a platform or paste any video link..."
                         class="flex-grow p-4 bg-gray-200 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200 w-full placeholder-gray-500 dark:placeholder-gray-400">
-                    <button type="submit"
-                        class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-4 px-8 rounded-lg transition duration-200 transform hover:scale-105">Download</button>
+                    <button type="submit" id="submitBtn"
+                        class="bg-blue-600 hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold py-4 px-8 rounded-lg transition duration-200 transform hover:scale-105">Download</button>
                 </div>
             </form>
 
@@ -103,6 +103,7 @@
         // DOM Elements
         const form = document.getElementById('downloadForm');
         const urlInput = document.getElementById('videoUrl');
+        const submitBtn = document.getElementById('submitBtn');
         const loader = document.getElementById('loader');
         const resultDiv = document.getElementById('result');
         const messageDiv = document.getElementById('message');
@@ -112,6 +113,54 @@
         const downloadButtonsContainer = document.getElementById('downloadButtons');
         const platformIcons = document.querySelectorAll('.platform-icon');
         let selectedPlatform = null;
+        let activeAbortController = null;
+
+        const DEFAULT_THUMBNAIL = 'https://placehold.co/160x90/1f2937/4b5563?text=No+Thumb';
+        const REQUEST_TIMEOUT_MS = 30000;
+
+        // Explicit UI Finite State Machine
+        const UIState = Object.freeze({
+            IDLE: 'IDLE',
+            LOADING: 'LOADING',
+            SUCCESS: 'SUCCESS',
+            ERROR: 'ERROR',
+        });
+
+        const VALID_UI_TRANSITIONS = Object.freeze({
+            [UIState.IDLE]: new Set([UIState.LOADING, UIState.ERROR]),
+            [UIState.LOADING]: new Set([UIState.SUCCESS, UIState.ERROR, UIState.IDLE]),
+            [UIState.SUCCESS]: new Set([UIState.LOADING, UIState.ERROR, UIState.IDLE]),
+            [UIState.ERROR]: new Set([UIState.LOADING, UIState.IDLE]),
+        });
+
+        let currentUIState = UIState.IDLE;
+
+        function transitionUIState(nextState, errorMessage = '') {
+            const allowed = VALID_UI_TRANSITIONS[currentUIState];
+            if (!allowed || !allowed.has(nextState)) {
+                throw new Error(`Illegal UI transition from ${currentUIState} to ${nextState}`);
+            }
+            currentUIState = nextState;
+
+            loader.classList.toggle('hidden', nextState !== UIState.LOADING);
+            resultDiv.classList.toggle('hidden', nextState !== UIState.SUCCESS);
+            messageDiv.classList.toggle('hidden', nextState !== UIState.ERROR);
+            submitBtn.disabled = nextState === UIState.LOADING;
+
+            if (nextState === UIState.ERROR) {
+                messageDiv.textContent = errorMessage;
+            }
+        }
+
+        function isSafeHttpUrl(url) {
+            if (typeof url !== 'string' || !url.trim()) return false;
+            try {
+                const parsed = new URL(url.trim());
+                return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+            } catch {
+                return false;
+            }
+        }
 
         platformIcons.forEach(button => {
             button.addEventListener('click', () => {
@@ -125,66 +174,129 @@
 
         form.addEventListener('submit', async (e) => {
             e.preventDefault();
+            if (currentUIState === UIState.LOADING) {
+                return;
+            }
+
             const videoUrl = urlInput.value.trim();
-            
+
             // This logic chooses the correct API URL for local dev or production
             const isLocal = window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost';
             const apiUrl = isLocal ? 'http://127.0.0.1:5000/api/download' : '/api/download';
 
-            resultDiv.classList.add('hidden');
-            messageDiv.classList.add('hidden');
             if (!videoUrl) {
-                showMessage('Please paste a video URL.');
+                if (currentUIState === UIState.ERROR) {
+                    messageDiv.textContent = 'Please paste a video URL.';
+                } else {
+                    transitionUIState(UIState.ERROR, 'Please paste a video URL.');
+                }
                 return;
             }
-            loader.classList.remove('hidden');
+
+            if (!isSafeHttpUrl(videoUrl)) {
+                if (currentUIState === UIState.ERROR) {
+                    messageDiv.textContent = 'Please enter a valid http:// or https:// URL.';
+                } else {
+                    transitionUIState(UIState.ERROR, 'Please enter a valid http:// or https:// URL.');
+                }
+                return;
+            }
+
+            transitionUIState(UIState.LOADING);
+
+            if (activeAbortController) {
+                activeAbortController.abort();
+            }
+            const controller = new AbortController();
+            activeAbortController = controller;
+            const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+
             try {
                 const response = await fetch(apiUrl, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ videoUrl: videoUrl }),
+                    signal: controller.signal,
                 });
                 if (!response.ok) {
                     const errorData = await response.json().catch(() => ({ error: 'An unknown server error occurred.' }));
-                    throw new Error(errorData.error);
+                    throw new Error(errorData.error || 'An unknown server error occurred.');
                 }
                 const data = await response.json();
                 displayResults(data);
             } catch (error) {
-                showMessage(error.message);
+                const msg = error.name === 'AbortError'
+                    ? 'Request timed out. Please try again.'
+                    : (error.message || 'An unexpected error occurred.');
+                transitionUIState(UIState.ERROR, msg);
             } finally {
-                loader.classList.add('hidden');
+                clearTimeout(timeoutId);
+                if (activeAbortController === controller) {
+                    activeAbortController = null;
+                }
             }
         });
 
-        function showMessage(msg) {
-            messageDiv.textContent = msg;
-            messageDiv.classList.remove('hidden');
-        }
-
         function formatBytes(bytes, decimals = 2) {
-            if (!+bytes) return '0 Bytes';
+            const num = Number(bytes);
+            if (!Number.isFinite(num) || num <= 0) return '0 Bytes';
             const k = 1024;
             const dm = decimals < 0 ? 0 : decimals;
             const sizes = ['Bytes', 'KB', 'MB', 'GB', 'TB'];
-            const i = Math.floor(Math.log(bytes) / Math.log(k));
-            return `${parseFloat((bytes / Math.pow(k, i)).toFixed(dm))} ${sizes[i]}`;
+            const i = Math.min(Math.max(0, Math.floor(Math.log(num) / Math.log(k))), sizes.length - 1);
+            return `${parseFloat((num / Math.pow(k, i)).toFixed(dm))} ${sizes[i]}`;
         }
 
         function displayResults(data) {
-            thumbnail.src = data.thumbnail || 'https://placehold.co/160x90/1f2937/4b5563?text=No+Thumb';
-            videoTitle.textContent = data.title;
-            videoSource.textContent = `Source: ${data.source}`;
-            downloadButtonsContainer.innerHTML = '';
-            if (!data.formats || data.formats.length === 0) {
-                showMessage("No downloadable formats found for this video.");
+            downloadButtonsContainer.textContent = '';
+
+            if (data && data.is_playlist) {
+                const videos = Array.isArray(data.videos) ? data.videos : [];
+                if (videos.length === 0) {
+                    transitionUIState(UIState.ERROR, 'No videos found in this playlist.');
+                    return;
+                }
+                const firstThumb = videos.find(v => v && isSafeHttpUrl(v.thumbnail));
+                thumbnail.src = firstThumb ? firstThumb.thumbnail : DEFAULT_THUMBNAIL;
+                videoTitle.textContent = data.playlist_title || 'Playlist';
+                videoSource.textContent = `Source: ${data.source || 'N/A'} (${videos.length} videos)`;
+
+                videos.forEach((video, index) => {
+                    if (!video || !isSafeHttpUrl(video.url)) return;
+                    const link = document.createElement('a');
+                    link.href = video.url;
+                    link.target = '_blank';
+                    link.rel = 'noopener noreferrer';
+                    link.textContent = video.title || `Video ${index + 1}`;
+                    link.className = 'bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 px-4 rounded-lg transition text-center text-sm block truncate';
+                    downloadButtonsContainer.appendChild(link);
+                });
+
+                if (downloadButtonsContainer.children.length === 0) {
+                    transitionUIState(UIState.ERROR, 'No valid video links found in this playlist.');
+                    return;
+                }
+                transitionUIState(UIState.SUCCESS);
                 return;
             }
-            data.formats.forEach(format => {
+
+            thumbnail.src = (data && isSafeHttpUrl(data.thumbnail)) ? data.thumbnail : DEFAULT_THUMBNAIL;
+            videoTitle.textContent = (data && data.title) ? data.title : 'No title';
+            videoSource.textContent = `Source: ${(data && data.source) ? data.source : 'N/A'}`;
+
+            const formats = (data && Array.isArray(data.formats)) ? data.formats : [];
+            if (formats.length === 0) {
+                transitionUIState(UIState.ERROR, 'No downloadable formats found for this video.');
+                return;
+            }
+
+            formats.forEach(format => {
+                if (!format || !isSafeHttpUrl(format.url)) return;
                 const button = document.createElement('a');
                 button.href = format.url;
                 button.target = '_blank';
-                let buttonText = `${format.ext}`;
+                button.rel = 'noopener noreferrer';
+                let buttonText = `${format.ext || 'file'}`;
                 if (format.resolution) {
                     buttonText += ` - ${format.resolution}`;
                 } else if (format.format_note) {
@@ -195,10 +307,15 @@
                 }
                 button.textContent = buttonText;
                 button.className = 'bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 px-4 rounded-lg transition text-center text-sm block';
-                button.setAttribute('download', `${data.title}.${format.ext}`);
+                button.setAttribute('download', `${videoTitle.textContent}.${format.ext || 'mp4'}`);
                 downloadButtonsContainer.appendChild(button);
             });
-            resultDiv.classList.remove('hidden');
+
+            if (downloadButtonsContainer.children.length === 0) {
+                transitionUIState(UIState.ERROR, 'No valid downloadable formats found for this video.');
+                return;
+            }
+            transitionUIState(UIState.SUCCESS);
         }
     </script>
 </body>
