@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Anyhola - Download Videos Fast & Easy</title>
+    <title>Anyhola - Web Video Downloader</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"
         integrity="sha512-SnH5WK+bZxgPHs44uWIX+LLJAJ9/2PkPKZ5QiAj6Ta86w+fsb2TkcmfRyVX3pBnMFcV7oQPJkl9QevSCWr3W6A=="
@@ -19,7 +19,7 @@
             animation: spin 1s linear infinite;
         }
         .platform-icon i {
-            transition: color 0.3s ease-in-out, transform 0.2s ease-in-out;
+            transition: color 0.25s ease-in-out, transform 0.2s ease-in-out;
         }
         .fa-youtube { color: #FF0000; }
         .fa-instagram { color: #E4405F; }
@@ -44,63 +44,61 @@
 <body
     class="bg-gray-100 dark:bg-gray-900 text-gray-800 dark:text-white flex items-center justify-center min-h-screen p-4">
 
-    <div class="w-full max-w-2xl mx-auto">
+    <div class="w-full max-w-3xl mx-auto">
         <div
-            class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-2xl p-6 md:p-10 text-center mt-12">
+            class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-2xl p-6 md:p-10 text-center mt-8">
 
-            <h1 class="text-3xl md:text-4xl font-bold mb-2">Anyhola...👋</h1>
-            <p class="text-gray-500 dark:text-gray-400 mb-8">Download videos from any of your favorite platforms,
-                hassle-free.</p>
+            <h1 class="text-3xl md:text-4xl font-bold mb-2">Anyhola</h1>
+            <p class="text-gray-500 dark:text-gray-400 mb-8">Extract direct video and audio streams from supported platforms using yt-dlp.</p>
 
-            <div class="flex justify-center space-x-6 mb-8 text-4xl">
-                <button type="button" class="platform-icon" data-platform="YouTube"><i class="fa-brands fa-youtube"></i></button>
-                <button type="button" class="platform-icon" data-platform="Twitter"><i class="fa-brands fa-x-twitter"></i></button>
-                <button type="button" class="platform-icon" data-platform="Instagram"><i class="fa-brands fa-instagram"></i></button>
-                <button type="button" class="platform-icon" data-platform="TikTok"><i class="fa-brands fa-tiktok"></i></button>
+            <div class="flex justify-center space-x-6 mb-8 text-3xl">
+                <button type="button" class="platform-icon" data-platform="YouTube" aria-label="YouTube"><i class="fa-brands fa-youtube"></i></button>
+                <button type="button" class="platform-icon" data-platform="X / Twitter" aria-label="X"><i class="fa-brands fa-x-twitter"></i></button>
+                <button type="button" class="platform-icon" data-platform="Instagram" aria-label="Instagram"><i class="fa-brands fa-instagram"></i></button>
+                <button type="button" class="platform-icon" data-platform="TikTok" aria-label="TikTok"><i class="fa-brands fa-tiktok"></i></button>
             </div>
 
             <form id="downloadForm">
                 <div class="flex flex-col sm:flex-row gap-4">
-                    <input type="text" id="videoUrl" placeholder="Select a platform or paste any video link..."
-                        class="flex-grow p-4 bg-gray-200 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200 w-full placeholder-gray-500 dark:placeholder-gray-400">
+                    <input type="url" id="videoUrl" placeholder="Paste any supported video or playlist URL..."
+                        class="flex-grow p-4 bg-gray-100 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200 w-full placeholder-gray-500 dark:placeholder-gray-400">
                     <button type="submit" id="submitBtn"
-                        class="bg-blue-600 hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold py-4 px-8 rounded-lg transition duration-200 transform hover:scale-105">Download</button>
+                        class="bg-blue-600 hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold py-4 px-8 rounded-lg transition duration-200">Fetch</button>
                 </div>
             </form>
 
             <div id="loader" class="hidden my-8">
-                <div class="loader ease-linear rounded-full border-4 border-t-4 border-gray-500 h-12 w-12 mx-auto">
-                </div>
-                <p class="mt-4 text-gray-500 dark:text-gray-400">Fetching video details...</p>
+                <div class="loader ease-linear rounded-full border-4 border-t-4 border-gray-400 h-12 w-12 mx-auto"></div>
+                <p class="mt-4 text-gray-500 dark:text-gray-400">Extracting media formats...</p>
             </div>
 
             <div id="message"
-                class="hidden my-6 p-4 bg-red-100 dark:bg-red-500/20 text-red-700 dark:text-red-300 border border-red-300 dark:border-red-500/30 rounded-lg">
+                class="hidden my-6 p-4 bg-red-100 dark:bg-red-500/20 text-red-700 dark:text-red-300 border border-red-300 dark:border-red-500/30 rounded-lg text-sm">
             </div>
 
             <div id="result"
-                class="hidden mt-10 p-6 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl text-left">
-                <div class="flex flex-col md:flex-row gap-6">
+                class="hidden mt-8 p-6 bg-gray-50 dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700 rounded-xl text-left">
+                <div class="flex flex-col md:flex-row gap-6 mb-5">
                     <img id="thumbnail" src="https://placehold.co/160x90/1f2937/4b5563?text=Video" alt="Video Thumbnail"
-                        class="w-full md:w-40 h-auto rounded-lg object-cover">
-                    <div class="flex-grow">
-                        <h3 id="videoTitle" class="text-lg font-semibold">Video Title Will Appear Here</h3>
-                        <p id="videoSource" class="text-sm text-gray-500 dark:text-gray-400 mb-4">Source: YouTube</p>
-                        <div id="downloadButtons" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 mt-4">
-                        </div>
+                        class="w-full md:w-44 h-28 rounded-lg object-cover bg-gray-800 shrink-0">
+                    <div class="flex-grow min-w-0">
+                        <h2 id="videoTitle" class="text-lg font-semibold break-words"></h2>
+                        <p id="videoSource" class="text-sm text-gray-500 dark:text-gray-400 mt-1"></p>
+                        <div id="filterTabs" class="hidden flex flex-wrap gap-2 mt-4"></div>
                     </div>
                 </div>
+                <div id="downloadButtons" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
             </div>
         </div>
 
-        <footer class="text-center mt-8">
-            <p class="text-gray-600 dark:text-gray-500 text-sm">&copy; <a href="https://lazorr.vercel.app">lazorr</a>
+        <footer class="text-center mt-6">
+            <p class="text-gray-500 text-sm">
+                <a href="https://github.com/0xlazorr/Anyhola" target="_blank" rel="noopener noreferrer" class="hover:underline">0xlazorr/Anyhola</a>
             </p>
         </footer>
     </div>
 
     <script>
-        // DOM Elements
         const form = document.getElementById('downloadForm');
         const urlInput = document.getElementById('videoUrl');
         const submitBtn = document.getElementById('submitBtn');
@@ -110,13 +108,16 @@
         const thumbnail = document.getElementById('thumbnail');
         const videoTitle = document.getElementById('videoTitle');
         const videoSource = document.getElementById('videoSource');
+        const filterTabs = document.getElementById('filterTabs');
         const downloadButtonsContainer = document.getElementById('downloadButtons');
         const platformIcons = document.querySelectorAll('.platform-icon');
-        let selectedPlatform = null;
-        let activeAbortController = null;
 
         const DEFAULT_THUMBNAIL = 'https://placehold.co/160x90/1f2937/4b5563?text=No+Thumb';
-        const REQUEST_TIMEOUT_MS = 30000;
+        const REQUEST_TIMEOUT_MS = 35000;
+
+        let activeAbortController = null;
+        let lastFormats = [];
+        let activeFilter = 'all';
 
         // Explicit UI Finite State Machine
         const UIState = Object.freeze({
@@ -136,6 +137,10 @@
         let currentUIState = UIState.IDLE;
 
         function transitionUIState(nextState, errorMessage = '') {
+            if (currentUIState === UIState.ERROR && nextState === UIState.ERROR) {
+                messageDiv.textContent = errorMessage;
+                return;
+            }
             const allowed = VALID_UI_TRANSITIONS[currentUIState];
             if (!allowed || !allowed.has(nextState)) {
                 throw new Error(`Illegal UI transition from ${currentUIState} to ${nextState}`);
@@ -162,46 +167,37 @@
             }
         }
 
+        function resolveApiUrl() {
+            if (window.location.protocol === 'file:') {
+                return 'http://127.0.0.1:5000/api/download';
+            }
+            return '/api/download';
+        }
+
         platformIcons.forEach(button => {
             button.addEventListener('click', () => {
                 platformIcons.forEach(btn => btn.classList.remove('active-platform'));
                 button.classList.add('active-platform');
-                selectedPlatform = button.dataset.platform;
-                urlInput.placeholder = `Paste ${selectedPlatform} video link here...`;
+                urlInput.placeholder = `Paste ${button.dataset.platform} link here...`;
                 urlInput.focus();
             });
         });
 
-        form.addEventListener('submit', async (e) => {
-            e.preventDefault();
+        async function fetchMedia(videoUrl) {
             if (currentUIState === UIState.LOADING) {
                 return;
             }
-
-            const videoUrl = urlInput.value.trim();
-
-            // This logic chooses the correct API URL for local dev or production
-            const isLocal = window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost';
-            const apiUrl = isLocal ? 'http://127.0.0.1:5000/api/download' : '/api/download';
-
-            if (!videoUrl) {
-                if (currentUIState === UIState.ERROR) {
-                    messageDiv.textContent = 'Please paste a video URL.';
-                } else {
-                    transitionUIState(UIState.ERROR, 'Please paste a video URL.');
-                }
+            const cleaned = videoUrl.trim();
+            if (!cleaned) {
+                transitionUIState(UIState.ERROR, 'Please paste a video URL.');
+                return;
+            }
+            if (!isSafeHttpUrl(cleaned)) {
+                transitionUIState(UIState.ERROR, 'Please enter a valid http:// or https:// URL.');
                 return;
             }
 
-            if (!isSafeHttpUrl(videoUrl)) {
-                if (currentUIState === UIState.ERROR) {
-                    messageDiv.textContent = 'Please enter a valid http:// or https:// URL.';
-                } else {
-                    transitionUIState(UIState.ERROR, 'Please enter a valid http:// or https:// URL.');
-                }
-                return;
-            }
-
+            urlInput.value = cleaned;
             transitionUIState(UIState.LOADING);
 
             if (activeAbortController) {
@@ -212,18 +208,17 @@
             const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
 
             try {
-                const response = await fetch(apiUrl, {
+                const response = await fetch(resolveApiUrl(), {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ videoUrl: videoUrl }),
+                    body: JSON.stringify({ videoUrl: cleaned }),
                     signal: controller.signal,
                 });
+                const payload = await response.json().catch(() => ({ error: 'Invalid response from server.' }));
                 if (!response.ok) {
-                    const errorData = await response.json().catch(() => ({ error: 'An unknown server error occurred.' }));
-                    throw new Error(errorData.error || 'An unknown server error occurred.');
+                    throw new Error(payload.error || 'Extraction failed.');
                 }
-                const data = await response.json();
-                displayResults(data);
+                displayResults(payload);
             } catch (error) {
                 const msg = error.name === 'AbortError'
                     ? 'Request timed out. Please try again.'
@@ -235,20 +230,143 @@
                     activeAbortController = null;
                 }
             }
+        }
+
+        form.addEventListener('submit', (e) => {
+            e.preventDefault();
+            fetchMedia(urlInput.value);
         });
 
-        function formatBytes(bytes, decimals = 2) {
+        function formatBytes(bytes) {
             const num = Number(bytes);
-            if (!Number.isFinite(num) || num <= 0) return '0 Bytes';
-            const k = 1024;
-            const dm = decimals < 0 ? 0 : decimals;
-            const sizes = ['Bytes', 'KB', 'MB', 'GB', 'TB'];
-            const i = Math.min(Math.max(0, Math.floor(Math.log(num) / Math.log(k))), sizes.length - 1);
-            return `${parseFloat((num / Math.pow(k, i)).toFixed(dm))} ${sizes[i]}`;
+            if (!Number.isFinite(num) || num <= 0) return '';
+            const sizes = ['B', 'KB', 'MB', 'GB', 'TB'];
+            const i = Math.min(Math.floor(Math.log(num) / Math.log(1024)), sizes.length - 1);
+            return `${(num / Math.pow(1024, i)).toFixed(i === 0 ? 0 : 1)} ${sizes[i]}`;
+        }
+
+        function formatDuration(seconds) {
+            const total = Math.floor(Number(seconds));
+            if (!Number.isFinite(total) || total <= 0) return '';
+            const hrs = Math.floor(total / 3600);
+            const mins = Math.floor((total % 3600) / 60);
+            const secs = total % 60;
+            const pad = (n) => String(n).padStart(2, '0');
+            return hrs > 0 ? `${hrs}:${pad(mins)}:${pad(secs)}` : `${mins}:${pad(secs)}`;
+        }
+
+        function kindBadgeLabel(kind) {
+            if (kind === 'video+audio') return 'Video + Audio';
+            if (kind === 'audio') return 'Audio Only';
+            if (kind === 'video') return 'Video Only';
+            return 'Media';
+        }
+
+        function renderFormatCards() {
+            downloadButtonsContainer.textContent = '';
+            const filtered = activeFilter === 'all'
+                ? lastFormats
+                : lastFormats.filter(f => f.kind === activeFilter);
+
+            if (filtered.length === 0) {
+                const empty = document.createElement('p');
+                empty.className = 'text-sm text-gray-500 col-span-full';
+                empty.textContent = 'No formats match this filter.';
+                downloadButtonsContainer.appendChild(empty);
+                return;
+            }
+
+            filtered.forEach(fmt => {
+                if (!fmt || !isSafeHttpUrl(fmt.url)) return;
+                const card = document.createElement('div');
+                card.className = 'flex items-center justify-between gap-2 p-3 rounded-lg bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700';
+
+                const meta = document.createElement('div');
+                meta.className = 'min-w-0';
+
+                const titleLine = document.createElement('div');
+                titleLine.className = 'text-sm font-semibold truncate';
+                const resPart = fmt.resolution && fmt.resolution !== 'audio only' ? fmt.resolution : (fmt.format_note || fmt.kind);
+                titleLine.textContent = `${(fmt.ext || 'mp4').toUpperCase()} · ${resPart}`;
+
+                const subLine = document.createElement('div');
+                subLine.className = 'text-xs text-gray-500 dark:text-gray-400 mt-0.5';
+                const parts = [kindBadgeLabel(fmt.kind)];
+                if (fmt.filesize) parts.push(formatBytes(fmt.filesize));
+                if (fmt.protocol && fmt.protocol !== 'https' && fmt.protocol !== 'http') parts.push(fmt.protocol.toUpperCase());
+                subLine.textContent = parts.join(' | ');
+
+                meta.appendChild(titleLine);
+                meta.appendChild(subLine);
+
+                const actions = document.createElement('div');
+                actions.className = 'flex items-center gap-2 shrink-0';
+
+                const copyBtn = document.createElement('button');
+                copyBtn.type = 'button';
+                copyBtn.textContent = 'Copy';
+                copyBtn.className = 'px-2.5 py-1.5 text-xs font-medium rounded-md border border-gray-300 dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-gray-700 transition';
+                copyBtn.addEventListener('click', async () => {
+                    try {
+                        await navigator.clipboard.writeText(fmt.url);
+                        copyBtn.textContent = 'Copied';
+                        setTimeout(() => { copyBtn.textContent = 'Copy'; }, 1500);
+                    } catch {
+                        copyBtn.textContent = 'Failed';
+                    }
+                });
+
+                const openLink = document.createElement('a');
+                openLink.href = fmt.url;
+                openLink.target = '_blank';
+                openLink.rel = 'noopener noreferrer';
+                openLink.textContent = 'Open';
+                openLink.className = 'px-3 py-1.5 text-xs font-semibold rounded-md bg-blue-600 hover:bg-blue-700 text-white transition';
+
+                actions.appendChild(copyBtn);
+                actions.appendChild(openLink);
+                card.appendChild(meta);
+                card.appendChild(actions);
+                downloadButtonsContainer.appendChild(card);
+            });
+        }
+
+        function renderFilterTabs(formats) {
+            filterTabs.textContent = '';
+            const counts = { all: formats.length, 'video+audio': 0, audio: 0, video: 0 };
+            formats.forEach(f => {
+                if (counts[f.kind] !== undefined) counts[f.kind] += 1;
+            });
+
+            const tabs = [
+                { key: 'all', label: `All (${counts.all})` },
+                { key: 'video+audio', label: `Video + Audio (${counts['video+audio']})` },
+                { key: 'video', label: `Video Only (${counts.video})` },
+                { key: 'audio', label: `Audio (${counts.audio})` },
+            ];
+
+            tabs.forEach(tab => {
+                if (tab.key !== 'all' && counts[tab.key] === 0) return;
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.textContent = tab.label;
+                btn.className = tab.key === activeFilter
+                    ? 'px-3 py-1 text-xs font-semibold rounded-full bg-blue-600 text-white'
+                    : 'px-3 py-1 text-xs font-medium rounded-full bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-200 hover:bg-gray-300 dark:hover:bg-gray-600';
+                btn.addEventListener('click', () => {
+                    activeFilter = tab.key;
+                    renderFilterTabs(formats);
+                    renderFormatCards();
+                });
+                filterTabs.appendChild(btn);
+            });
+            filterTabs.classList.remove('hidden');
         }
 
         function displayResults(data) {
             downloadButtonsContainer.textContent = '';
+            filterTabs.textContent = '';
+            filterTabs.classList.add('hidden');
 
             if (data && data.is_playlist) {
                 const videos = Array.isArray(data.videos) ? data.videos : [];
@@ -259,17 +377,27 @@
                 const firstThumb = videos.find(v => v && isSafeHttpUrl(v.thumbnail));
                 thumbnail.src = firstThumb ? firstThumb.thumbnail : DEFAULT_THUMBNAIL;
                 videoTitle.textContent = data.playlist_title || 'Playlist';
-                videoSource.textContent = `Source: ${data.source || 'N/A'} (${videos.length} videos)`;
+                videoSource.textContent = `Source: ${data.source || 'N/A'} | ${videos.length} items (click any item to extract formats)`;
 
                 videos.forEach((video, index) => {
                     if (!video || !isSafeHttpUrl(video.url)) return;
-                    const link = document.createElement('a');
-                    link.href = video.url;
-                    link.target = '_blank';
-                    link.rel = 'noopener noreferrer';
-                    link.textContent = video.title || `Video ${index + 1}`;
-                    link.className = 'bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 px-4 rounded-lg transition text-center text-sm block truncate';
-                    downloadButtonsContainer.appendChild(link);
+                    const row = document.createElement('div');
+                    row.className = 'flex items-center justify-between gap-2 p-3 rounded-lg bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700';
+
+                    const label = document.createElement('span');
+                    label.className = 'text-sm font-medium truncate';
+                    const dur = formatDuration(video.duration);
+                    label.textContent = dur ? `${index + 1}. ${video.title} (${dur})` : `${index + 1}. ${video.title}`;
+
+                    const extractBtn = document.createElement('button');
+                    extractBtn.type = 'button';
+                    extractBtn.textContent = 'Formats';
+                    extractBtn.className = 'px-3 py-1.5 text-xs font-semibold rounded-md bg-blue-600 hover:bg-blue-700 text-white shrink-0';
+                    extractBtn.addEventListener('click', () => fetchMedia(video.url));
+
+                    row.appendChild(label);
+                    row.appendChild(extractBtn);
+                    downloadButtonsContainer.appendChild(row);
                 });
 
                 if (downloadButtonsContainer.children.length === 0) {
@@ -282,7 +410,10 @@
 
             thumbnail.src = (data && isSafeHttpUrl(data.thumbnail)) ? data.thumbnail : DEFAULT_THUMBNAIL;
             videoTitle.textContent = (data && data.title) ? data.title : 'No title';
-            videoSource.textContent = `Source: ${(data && data.source) ? data.source : 'N/A'}`;
+            const durText = formatDuration(data && data.duration);
+            videoSource.textContent = durText
+                ? `Source: ${(data && data.source) || 'N/A'} | Duration: ${durText}`
+                : `Source: ${(data && data.source) || 'N/A'}`;
 
             const formats = (data && Array.isArray(data.formats)) ? data.formats : [];
             if (formats.length === 0) {
@@ -290,33 +421,13 @@
                 return;
             }
 
-            formats.forEach(format => {
-                if (!format || !isSafeHttpUrl(format.url)) return;
-                const button = document.createElement('a');
-                button.href = format.url;
-                button.target = '_blank';
-                button.rel = 'noopener noreferrer';
-                let buttonText = `${format.ext || 'file'}`;
-                if (format.resolution) {
-                    buttonText += ` - ${format.resolution}`;
-                } else if (format.format_note) {
-                    buttonText += ` (${format.format_note})`;
-                }
-                if (format.filesize) {
-                    buttonText += ` [${formatBytes(format.filesize)}]`;
-                }
-                button.textContent = buttonText;
-                button.className = 'bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 px-4 rounded-lg transition text-center text-sm block';
-                button.setAttribute('download', `${videoTitle.textContent}.${format.ext || 'mp4'}`);
-                downloadButtonsContainer.appendChild(button);
-            });
-
-            if (downloadButtonsContainer.children.length === 0) {
-                transitionUIState(UIState.ERROR, 'No valid downloadable formats found for this video.');
-                return;
-            }
+            lastFormats = formats;
+            activeFilter = 'all';
+            renderFilterTabs(formats);
+            renderFormatCards();
             transitionUIState(UIState.SUCCESS);
         }
     </script>
 </body>
+
 </html>
